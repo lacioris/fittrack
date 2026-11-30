@@ -1,14 +1,8 @@
-const STATIC_CACHE = "fittrack-static-v2";
-const RUNTIME_CACHE = "fittrack-runtime-v2";
+const STATIC_CACHE = "fittrack-static-v3";
+const RUNTIME_CACHE = "fittrack-runtime-v3";
 
-const APP_SHELL = [
-  "/",
-  "/dashboard",
-  "/dashboard/sessions",
-  "/dashboard/nutrition",
-  "/manifest.json",
-  "/icon.png",
-];
+// Only cache public, non-authenticated shell assets on install.
+const APP_SHELL = ["/", "/manifest.json", "/icon.png"];
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -32,12 +26,20 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+const isCacheableResponse = (response) =>
+  Boolean(
+    response &&
+      response.ok &&
+      !response.redirected &&
+      response.type === "basic",
+  );
+
 const cacheFirst = async (request) => {
   const cache = await caches.open(STATIC_CACHE);
   const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response && response.ok) {
+  if (isCacheableResponse(response)) {
     cache.put(request, response.clone());
   }
   return response;
@@ -47,14 +49,14 @@ const networkFirst = async (request) => {
   const cache = await caches.open(RUNTIME_CACHE);
   try {
     const response = await fetch(request);
-    if (response && response.ok) {
+    if (isCacheableResponse(response)) {
       cache.put(request, response.clone());
     }
     return response;
-  } catch (err) {
+  } catch {
     const cached = await cache.match(request);
     if (cached) return cached;
-    return caches.match("/dashboard");
+    return caches.match("/");
   }
 };
 
@@ -65,6 +67,14 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Never cache API or authentication routes.
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/auth/")
+  ) {
+    return;
+  }
+
   if (request.mode === "navigate") {
     event.respondWith(networkFirst(request));
     return;
@@ -73,13 +83,7 @@ self.addEventListener("fetch", (event) => {
   if (
     url.pathname.startsWith("/_next/static") ||
     url.pathname.endsWith(".js") ||
-    url.pathname.endsWith(".css")
-  ) {
-    event.respondWith(cacheFirst(request));
-    return;
-  }
-
-  if (
+    url.pathname.endsWith(".css") ||
     url.pathname.startsWith("/_next/image") ||
     url.pathname.startsWith("/icon")
   ) {

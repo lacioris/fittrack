@@ -1,31 +1,29 @@
-Deployment instructions for FitTrack
+# Self-Hosting FitTrack on a VPS
 
-1. Copy repo to VPS (or clone):
+## 1. Clone the repository on your VPS
 
 ```bash
-# on your local machine
-git clone https://github.com/Lacia1803/fittrack.git
-scp -r fittrack user@yourvps:/opt/
-# or clone directly on VPS
-ssh user@yourvps
-git clone https://github.com/Lacia1803/fittrack.git /opt/fittrack
+git clone https://github.com/lacioris/fittrack.git /opt/fittrack
 cd /opt/fittrack
 ```
 
-2. Run the deploy script (as root or with sudo):
+## 2. Configure environment variables
+
+```bash
+cp .env.example .env.local
+# Edit .env.local with your Supabase URL/anon key, Gemini API key,
+# and optional Upstash Redis credentials for distributed AI rate limiting.
+```
+
+## 3. Run the deployment script
 
 ```bash
 sudo bash deploy/deploy.sh yourdomain.tld admin@yourdomain.tld
 ```
 
-3. After script completes:
+The script installs Docker, Nginx, Certbot, and UFW (if missing), builds the local container via `docker compose up -d --build`, installs `deploy/fittrack.nginx.conf.template`, and requests a Let's Encrypt certificate for `yourdomain.tld`.
 
-- Ensure `.env.local` contains real production keys (Supabase URL/key, GEMINI key). The script opens an editor for you to edit `.env.local`.
-- `docker compose up -d --build` will run the app on port 3000.
-- Nginx will proxy `http/https` to `http://127.0.0.1:3000` and Certbot will request a Let’s Encrypt certificate.
+## Notes
 
-Notes:
-
-- Replace `yourdomain.tld` and admin email with your real domain and email.
-- If Certbot fails due to DNS or firewall, fix DNS and open port 80/443.
-- For additional security, consider using Docker secrets or environment variables via your host provider.
+- Point your DNS `A`/`AAAA` record to the server before running Certbot.
+- `docker-compose.yml` builds from the local `Dockerfile` and binds port `3000` for Nginx reverse proxying.

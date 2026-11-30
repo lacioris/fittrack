@@ -1,149 +1,121 @@
-# 🏋️ FitTrack - Hệ Thống Theo Dõi Tập Luyện & Dinh Dưỡng Tích Hợp AI
+# FitTrack
 
-![Next.js](https://img.shields.io/badge/Next.js-16.2.6-black?logo=next.js)
-![Supabase](https://img.shields.io/badge/Supabase-Backend-43b47f?logo=supabase)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8?logo=tailwind-css)
-![Docker](https://img.shields.io/badge/Docker-Ready-2496ed?logo=docker)
-![PWA](https://img.shields.io/badge/PWA-Supported-5a0fc8?logo=pwa)
+[![CI](https://github.com/lacioris/fittrack/actions/workflows/ci.yml/badge.svg)](https://github.com/lacioris/fittrack/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**FitTrack** là một nền tảng All-in-One quản lý thể chất toàn diện dành cho người tập thể hình. Đồ án xuất sắc được thiết kế đáp ứng 100% tiêu chí môn học "Các công nghệ mới trong phát triển phần mềm".
+Full-stack workout, nutrition, and progress tracking web app built with **Next.js 16**, **React 19**, **Tailwind CSS v4**, **Supabase** (Auth, PostgreSQL with Row Level Security, Storage), and **Gemini AI**.
+
+**Live demo:** [fittrack-iota-three.vercel.app](https://fittrack-iota-three.vercel.app)
 
 ---
 
-## 🚀 Tính Năng Nổi Bật (Features)
+## Preview
 
-- **📝 Ghi chép Hiệp tập Chi tiết (Per-Set Logging):** Lưu trữ chính xác số Reps và Kg cho từng hiệp đơn lẻ sử dụng JSON Serialization linh hoạt.
-- **⏱️ Đồng hồ Đếm ngược (Rest Timer):** Tích hợp Web Audio API phát âm thanh "Tíc-Bíp" chuyên nghiệp khi hết giờ nghỉ.
-- **📊 Biểu đồ Phân tích (Volume Charts):** Đồ thị Progressive Overload sử dụng thư viện Recharts trực quan, siêu mượt.
-- **🍏 Quản lý Dinh dưỡng (Macros & TDEE):** Tự động tính BMR theo công thức y khoa Mifflin-St Jeor và phân bổ Đạm, Tinh bột, Béo theo mục tiêu (Cut/Bulk).
-- **🤖 Trợ lý AI Cá nhân (AI Coach):** Tự động nạp ngữ cảnh sinh học (BMI, chiều cao, khối lượng tạ) vào hệ thống LLM để tư vấn lộ trình tập chính xác.
-- **📱 Trải nghiệm Di động (PWA & Offline Sync):** Hỗ trợ cài đặt trực tiếp lên màn hình chính, lưu trữ ngoại tuyến, tự động đồng bộ ngầm khi có mạng.
-- **🌗 Giao diện Động (Dynamic Theme):** Thay đổi chế độ Sáng/Tối lập tức qua kỹ thuật ánh xạ CSS Variables trên engine của Tailwind v4.
-- **🖨️ Xuất Báo Cáo PDF:** Tổng hợp toàn bộ hồ sơ và lịch sử tập luyện thành báo cáo A4, định dạng tối ưu máy in (`@media print`).
-- **📸 Chia sẻ MXH (Social Card):** Vẽ thẻ thành tích sắc nét bằng HTML5 Canvas có định dạng dấu chấm ngăn cách số nghìn tiếng Việt chuẩn.
+| Landing | Sign In |
+|---|---|
+| ![FitTrack landing page](docs/screenshots/landing.png) | ![FitTrack sign-in page](docs/screenshots/login.png) |
 
-## 🛠️ Công Nghệ Sử Dụng (Tech Stack)
+---
 
-- **Frontend:** Next.js 16 (App Router, Server Components), React 19, Tailwind CSS v4, Lucide React, Recharts.
-- **Backend & Database:** Supabase (PostgreSQL, Supabase Auth, Storage, RLS Policies).
-- **DevOps:** Docker, Docker Compose đa giai đoạn (Multi-stage build).
-- **Kiến trúc:** TypeScript, Web Audio API, PWA Service Workers, JSON Serialization.
+## Key Features
 
-## ⚙️ Cài đặt & Khởi chạy (Quick Start)
+- **Per-Set Workout Logging:** Track reps and weight per set (`jsonb` exercise notes), built-in Web Audio rest timer, workout plans, and offline session queue sync.
+- **Volume & Progress Analytics:** Progressive overload charts (Recharts), milestone tracking, and private progress photo uploads via signed Supabase Storage URLs.
+- **Nutrition & TDEE Calculator:** Mifflin-St Jeor BMR/TDEE estimation with daily calorie and macro tracking.
+- **Context-Aware AI Coach & Suggestions:** Gemini-backed coaching (`/api/ai/coach`) and structured workout/nutrition suggestions (`/api/ai/suggest`) grounded in the authenticated user's profile and recent sessions.
+- **PWA & Printable Reports:** Installable web app (`public/manifest.json`, `public/sw.js`) and print-optimized A4 training summaries.
 
-### Yêu cầu hệ thống:
+---
 
-- Node.js 18+ (Dành cho môi trường Dev)
-- Docker & Docker Compose (Dành cho môi trường Production)
-- Tài khoản Supabase (Lấy URL và Anon Key)
+## Security & Architecture Highlights
 
-### Cài đặt môi trường Lập trình (Dev):
+- **PostgreSQL Row Level Security:** Per-user isolation policies across all 5 core tables (`supabase/rls_policies.sql`), paired with a two-user cross-tenant verification script (`supabase/test-rls.mjs`).
+- **Hardened AI Endpoints (`src/lib/ai-guard.ts`, `src/lib/ai-rate-limit.ts`):**
+  - Authenticated-only access (`401 JSON`, never `307` HTML redirects on `/api/*`).
+  - Strict prompt `type` allowlist, input length limits, output token caps, 15s upstream timeout, and `x-goog-api-key` header auth (no API key in URL query strings).
+  - Per-user rate limiting (default 20 requests/hour) supporting distributed Upstash Redis with automatic in-memory fallback.
+- **HTTP Security Headers (`next.config.ts`):** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`.
 
-1. Clone dự án về máy.
-2. Cài đặt các gói thư viện:
-   ```bash
-   npm install
-   ```
-3. Cấu hình biến môi trường: Sao chép file mẫu và điền giá trị thực tế:
+---
 
-   ```bash
-   cp .env.example .env.local
-   # rồi mở .env.local và gán giá trị thực tế (Supabase, Gemini, ...)
-   ```
+## Tech Stack
 
-   Ví dụ các biến cần điền (xem thêm `.env.example`):
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Lucide Icons, Recharts
+- **Backend & Auth:** Supabase SSR (`@supabase/ssr`), PostgreSQL + RLS, Supabase Storage (`avatars`, `progress-photos`)
+- **AI:** Google Gemini REST API (`gemini-2.5-flash`)
+- **Deployment:** Vercel, or self-hosted via Docker Compose + Nginx (`deploy/`)
 
-   ```env
-   NEXT_PUBLIC_SUPABASE_URL=
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=
-   GEMINI_API_KEY=
-   SUPABASE_SERVICE_ROLE_KEY=
-   ```
+---
 
-   Lưu ý: Tuyệt đối không commit file `.env.local` chứa secrets lên GitHub. Thay vào đó, dùng `.env.example` làm mẫu và cấu hình biến môi trường trên VPS/host.
+## Local Setup
 
-4. Khởi chạy máy chủ cục bộ:
-   ```bash
-   npm run dev
-   ```
+### 1. Install dependencies
 
-### 🐳 Chạy Production bằng Docker:
+```bash
+git clone https://github.com/lacioris/fittrack.git
+cd fittrack
+npm ci
+```
 
-Chỉ cần chạy lệnh sau, hệ thống sẽ tự động nạp file `.env.local` vào container và build image tối ưu:
+### 2. Configure environment variables
+
+```bash
+cp .env.example .env.local
+```
+
+Fill in `.env.local`:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+GEMINI_API_KEY=your-gemini-api-key
+
+# Optional: shared rate limiting across serverless instances
+# UPSTASH_REDIS_REST_URL=
+# UPSTASH_REDIS_REST_TOKEN=
+```
+
+### 3. Initialize Supabase database
+
+Run the SQL files in order inside the Supabase SQL Editor (or via Supabase CLI):
+
+1. `supabase/migrations/20260520_0000_initial_schema.sql` — creates `profiles`, `workout_plans`, `workout_sessions`, `session_exercises`, `progress_photos`, indexes, and the `handle_new_user` signup trigger.
+2. `supabase/migrations/20260523_0001_session_exercises_notes_jsonb.sql` — upgrades `session_exercises.notes` to `jsonb`.
+3. `supabase/rls_policies.sql` — enables RLS and applies per-user ownership policies.
+4. Create two private Storage buckets in Supabase: `avatars` and `progress-photos`.
+
+### 4. Run locally
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+---
+
+## Self-Hosting with Docker
 
 ```bash
 docker compose up -d --build
 ```
 
-Truy cập ứng dụng hoàn chỉnh tại `http://localhost:3000`.
-
-## 📂 Cấu Trúc Báo Cáo Đính Kèm
-
-Dự án cung cấp sẵn tài liệu báo cáo để nộp cho Hội đồng bảo vệ:
-
-- 📄 `/BAO_CAO_TOAN_VAN.md`: Toàn văn luận văn đồ án cuối kỳ (Rất dài và học thuật).
-- 🤖 `/DOCS-BAO-CAO-AI.md`: Bảng phụ lục các prompts AI đã thực hiện.
-- 📋 `/QUY-CHE-THI-CUOI-KY.txt`: Chuẩn đầu ra yêu cầu.
-
-## 🔒 Bảo mật (Security)
-
-Toàn bộ dữ liệu được bảo vệ nghiêm ngặt bằng cơ chế **Row Level Security (RLS)** ngay tại tầng Database Engine (PostgreSQL). Không một user nào có thể can thiệp (CRUD) vào dữ liệu của user khác qua API. Phiên đăng nhập (Session) được mã hóa bằng chuẩn HTTPOnly Cookies thông qua Next.js Server Middleware.
+For full VPS provisioning with Nginx and Let's Encrypt TLS, see [`deploy/README.md`](deploy/README.md).
 
 ---
 
-_Developed as a Final Project Submission._
+## Testing & Verification
+
+```bash
+npm test                  # Unit tests (middleware routing policy, AI guard & rate limiter)
+npx tsc --noEmit          # TypeScript check
+npm run lint              # ESLint
+npm run build             # Production Next.js build
+node supabase/test-rls.mjs # Optional: live two-user RLS isolation test (requires service role key)
+```
 
 ---
 
-## Tóm tắt hành trình Deploy FitTrack với Domain + SSL
+## License
 
-## 🎯 Mục tiêu
-
-Deploy ứng dụng FitTrack lên VPS với Domain + SSL (HTTPS)
-
----
-
-## 📋 Các bước đã thực hiện
-
-### 1. Tạo Domain miễn phí với DuckDNS
-
-- Đăng ký tại duckdns.org
-- Tạo subdomain: `healfittrack.duckdns.org`
-- Trỏ về IP VPS: `54.254.195.231`
-
-### 2. Cài Nginx làm Reverse Proxy
-
-- Cài Nginx trên VPS
-- Cấu hình proxy từ domain → `localhost:3000` (Docker app)
-- Mở port 80, 443 trên Security Group / Firewall
-
-### 3. Lấy SSL Certificate (Let's Encrypt)
-
-- Thử Certbot HTTP challenge → **thất bại** do DuckDNS DNS timeout
-- Thử Cloudflare → **thất bại** vì subdomain không đổi được nameserver
-- Dùng **DNS challenge với plugin certbot-dns-duckdns** → **✅ thành công**
-
-### 4. Cấu hình Nginx với HTTPS
-
-- Gắn certificate vào Nginx
-- Redirect HTTP → HTTPS tự động
-
----
-
-## ✅ Kết quả cuối cùng
-
-|                |                                    |
-| -------------- | ---------------------------------- |
-| **URL**        | `https://healfittrack.duckdns.org` |
-| **VPS**        | VPS (ví dụ: AWS/Oracle/EC2)        |
-| **SSL**        | Let's Encrypt 🔒                   |
-| **Auto-renew** | ✅ Tự động renew 90 ngày           |
-| **Chi phí**    | **$0 hoàn toàn miễn phí**          |
-
----
-
-## 💡 Bài học rút ra
-
-- DuckDNS không hỗ trợ HTTP challenge → phải dùng **DNS challenge**
-- Cloudflare không hoạt động với subdomain miễn phí trong một số trường hợp
-- Plugin `certbot-dns-duckdns` là giải pháp phù hợp nhất cho trường hợp này
+MIT — see [`LICENSE`](LICENSE).

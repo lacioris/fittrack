@@ -1,10 +1,9 @@
-version: '3.8'
-
 services:
   web:
-    image: lacia2808/fittrack:latest
+    build: .
+    image: fittrack:latest
     container_name: fittrack_app
-    restart: always
+    restart: unless-stopped
     ports:
       - "3000:3000"
     env_file:
