@@ -18,6 +18,7 @@ import {
 import Link from "next/link";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
+import type { WorkoutSession } from "@/lib/types";
 
 export default async function PlanDetailsPage({
   params,
@@ -111,7 +112,7 @@ export default async function PlanDetailsPage({
 
           {sessions && sessions.length > 0 ? (
             <div className="grid gap-4">
-              {sessions.map((session: any) => {
+              {(sessions as WorkoutSession[]).map((session) => {
                 const totalExercises = session.session_exercises?.length || 0;
                 return (
                   <Link
@@ -155,7 +156,7 @@ export default async function PlanDetailsPage({
                 Chưa có buổi tập nào
               </p>
               <p className="text-slate-500 text-sm mt-1">
-                Bấm "Bắt đầu buổi tập" để ghi nhận buổi đầu tiên nhé.
+                Bấm &quot;Bắt đầu buổi tập&quot; để ghi nhận buổi đầu tiên nhé.
               </p>
             </div>
           )}

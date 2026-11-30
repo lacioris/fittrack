@@ -10,11 +10,12 @@ import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import type { WorkoutPlan } from "@/lib/types";
 
 export default function PlanListClient({
   initialPlans,
 }: {
-  initialPlans: any[];
+  initialPlans: WorkoutPlan[];
 }) {
   const [plans, setPlans] = useState(initialPlans);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());

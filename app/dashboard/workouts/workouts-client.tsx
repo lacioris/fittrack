@@ -7,14 +7,15 @@ import Link from "next/link";
 import PlanListClient from "@/components/plan-list-client";
 import SessionListClient from "@/components/session-list-client";
 import { cn } from "@/lib/utils";
+import type { WorkoutPlan, WorkoutSession } from "@/lib/types";
 
 export default function WorkoutsClient({
   plans,
   sessions,
   defaultTab,
 }: {
-  plans: any[];
-  sessions: any[];
+  plans: WorkoutPlan[];
+  sessions: WorkoutSession[];
   defaultTab: string;
 }) {
   const [tab, setTab] = useState(defaultTab);

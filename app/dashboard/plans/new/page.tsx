@@ -53,10 +53,10 @@ export default function NewPlanPage() {
       } else {
         throw new Error(data.error || "Gợi ý thất bại");
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({
         title: "Lỗi AI",
-        description: e.message,
+        description: e instanceof Error ? e.message : "Gợi ý thất bại",
         variant: "destructive",
       });
     } finally {
@@ -85,10 +85,10 @@ export default function NewPlanPage() {
       } else {
         throw new Error(data.error || "Gợi ý thất bại");
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({
         title: "Lỗi AI",
-        description: e.message,
+        description: e instanceof Error ? e.message : "Gợi ý thất bại",
         variant: "destructive",
       });
     } finally {

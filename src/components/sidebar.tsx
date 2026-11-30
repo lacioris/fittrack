@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -34,57 +34,61 @@ const navItems = [
   { href: "/dashboard/profile", label: "Hồ sơ", icon: User },
 ];
 
+interface PendingExercise {
+  exercise_name: string;
+  sets: number;
+  reps: number | null;
+  weight_kg: number | null;
+  notes: string | Record<string, unknown> | null;
+}
+
+const subscribeOnline = (callback: () => void) => {
+  window.addEventListener("online", callback);
+  window.addEventListener("offline", callback);
+  return () => {
+    window.removeEventListener("online", callback);
+    window.removeEventListener("offline", callback);
+  };
+};
+
+const subscribeTheme = (callback: () => void) => {
+  window.addEventListener("fittrack-theme-change", callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener("fittrack-theme-change", callback);
+    window.removeEventListener("storage", callback);
+  };
+};
+
 export default function Sidebar({ profile }: { profile: Profile | null }) {
   const pathname = usePathname();
   const router = useRouter();
   const supabase = createClient();
-  const [isLight, setIsLight] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isOnline, setIsOnline] = useState(true);
+  const isOnline = useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+  const isLight = useSyncExternalStore(
+    subscribeTheme,
+    () => localStorage.getItem("theme") === "light",
+    () => false,
+  );
 
-  // Track online/offline status
+  // Sync DOM theme class
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    setIsOnline(navigator.onLine);
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-    return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
-    };
-  }, []);
-
-  // Load saved theme
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const savedTheme = localStorage.getItem("theme");
-      if (savedTheme === "light") {
-        document.documentElement.classList.add("light-theme");
-        setIsLight(true);
-      }
-    }
-  }, []);
+    document.documentElement.classList.toggle("light-theme", isLight);
+  }, [isLight]);
 
   const toggleTheme = () => {
     if (typeof window !== "undefined") {
-      if (document.documentElement.classList.contains("light-theme")) {
-        document.documentElement.classList.remove("light-theme");
-        localStorage.setItem("theme", "dark");
-        setIsLight(false);
-      } else {
-        document.documentElement.classList.add("light-theme");
-        localStorage.setItem("theme", "light");
-        setIsLight(true);
-      }
+      const next = isLight ? "dark" : "light";
+      localStorage.setItem("theme", next);
+      document.documentElement.classList.toggle("light-theme", next === "light");
+      window.dispatchEvent(new Event("fittrack-theme-change"));
     }
   };
-
-  // Close sidebar on route change (mobile)
-  useEffect(() => {
-    setMobileOpen(false);
-  }, [pathname]);
 
   // Offline sync
   useEffect(() => {
@@ -124,7 +128,7 @@ export default function Sidebar({ profile }: { profile: Profile | null }) {
             const { error: eError } = await supabase
               .from("session_exercises")
               .insert(
-                session.exercises.map((e: any) => ({
+                session.exercises.map((e: PendingExercise) => ({
                   session_id: insertedSession.id,
                   exercise_name: e.exercise_name,
                   sets: e.sets,
@@ -186,7 +190,7 @@ export default function Sidebar({ profile }: { profile: Profile | null }) {
         {navItems.map((item) => {
           const isActive = pathname === item.href;
           return (
-            <Link key={item.href} href={item.href}>
+            <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)}>
               <div
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",

@@ -18,7 +18,7 @@ export default function SeedDataButton() {
   // 1-Click Database Seeding Flow
   // ===================================================================
   // Pre-populates all necessary Postgres tables (workout_plans, workout_sessions,
-  // session_exercises, milestones, progress_photos) with 7 days of structured
+  // session_exercises, progress_photos) with 7 days of structured
   // fitness history for instantaneous presentation and verification.
   const handleSeed = async () => {
     setLoading(true);
@@ -177,66 +177,7 @@ export default function SeedDataButton() {
         },
       ]);
 
-      // 3. Tạo Milestones mẫu (theo timeline hợp lý)
-      const milestones = [
-        {
-          title: "Khởi động lại thói quen",
-          description: "Bắt đầu hành trình tập luyện đều đặn.",
-          is_achieved: true,
-          achieved_at: format(subDays(today, 6), "yyyy-MM-dd"),
-          user_id: user.id,
-        },
-        {
-          title: "Buổi tập đầu tiên",
-          description: "Log thành công buổi tập đầu tiên trên FitTrack!",
-          is_achieved: true,
-          achieved_at: format(subDays(today, 5), "yyyy-MM-dd"),
-          user_id: user.id,
-        },
-        {
-          title: "Ghi log dinh dưỡng ngày đầu",
-          description: "Hoàn thành ngày đầu theo dõi calo và macros.",
-          is_achieved: true,
-          achieved_at: format(subDays(today, 4), "yyyy-MM-dd"),
-          user_id: user.id,
-        },
-        {
-          title: "Chinh phục Bench Press 75kg",
-          description: "Đẩy ngực ngang thành công với mức tạ 75kg!",
-          is_achieved: true,
-          achieved_at: format(subDays(today, 3), "yyyy-MM-dd"),
-          user_id: user.id,
-        },
-        {
-          title: "Ảnh tiến trình đầu tiên",
-          description: "Lưu ảnh tiến trình để so sánh sau này.",
-          is_achieved: true,
-          achieved_at: format(subDays(today, 2), "yyyy-MM-dd"),
-          user_id: user.id,
-        },
-        {
-          title: "Kỷ luật Thép",
-          description: "Hoàn thành 3 buổi tập trong 1 tuần.",
-          is_achieved: true,
-          achieved_at: format(subDays(today, 1), "yyyy-MM-dd"),
-          user_id: user.id,
-        },
-        {
-          title: "Mục tiêu Bench Press 100kg",
-          description: "Đẩy ngực ngang mức tạ 100kg.",
-          is_achieved: false,
-          user_id: user.id,
-        },
-        {
-          title: "Chuỗi 30 ngày kỷ luật",
-          description: "Hoàn thành 30 ngày theo dõi tập luyện liên tục.",
-          is_achieved: false,
-          user_id: user.id,
-        },
-      ];
-      await supabase.from("milestones").insert(milestones);
-
-      // 4. Tạo ảnh tiến trình mẫu (ảnh minh họa public)
+      // 3. Tạo ảnh tiến trình mẫu (ảnh minh họa public)
       const progressPhotos = [
         {
           photo_url:
@@ -255,7 +196,7 @@ export default function SeedDataButton() {
       ];
       await supabase.from("progress_photos").insert(progressPhotos);
 
-      // 5. Tạo dữ liệu dinh dưỡng mẫu (localStorage)
+      // 4. Tạo dữ liệu dinh dưỡng mẫu (localStorage)
       if (typeof window !== "undefined") {
         const nutritionSamples = [
           {
@@ -297,15 +238,18 @@ export default function SeedDataButton() {
       toast({
         title: "Tạo dữ liệu mẫu thành công! 🎉",
         description:
-          "3 plans, 3 buổi tập lịch sử, 8 cột mốc, 2 ảnh tiến trình và dữ liệu dinh dưỡng mẫu đã được thiết lập.",
+          "3 plans, 3 buổi tập lịch sử, 2 ảnh tiến trình và dữ liệu dinh dưỡng mẫu đã được thiết lập.",
       });
 
       router.refresh();
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Vui lòng kiểm tra lại quyền hoặc database.";
       toast({
         title: "Lỗi tạo dữ liệu mẫu",
-        description:
-          error.message || "Vui lòng kiểm tra lại quyền hoặc database.",
+        description: message,
         variant: "destructive",
       });
     } finally {

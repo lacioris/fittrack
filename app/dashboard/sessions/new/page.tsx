@@ -25,6 +25,10 @@ import { useToast } from "@/hooks/use-toast";
 import { WorkoutPlan } from "@/lib/types";
 import { format } from "date-fns";
 
+type WindowWithWebkitAudio = Window & {
+  webkitAudioContext?: typeof AudioContext;
+};
+
 interface SetDetail {
   reps: number | "";
   weight_kg: number | "";
@@ -60,17 +64,23 @@ function RestTimer() {
   const [initialTime, setInitialTime] = useState(90);
 
   useEffect(() => {
-    let interval: any = null;
+    let interval: ReturnType<typeof setInterval> | null = null;
     if (isActive && time > 0) {
       interval = setInterval(() => {
-        setTime((t) => t - 1);
+        setTime((t) => {
+          if (t <= 1) {
+            setIsActive(false);
+            return 0;
+          }
+          return t - 1;
+        });
       }, 1000);
     } else if (time === 0) {
-      setIsActive(false);
       if (typeof window !== "undefined") {
         try {
           const AudioContextClass =
-            window.AudioContext || (window as any).webkitAudioContext;
+            window.AudioContext ||
+            (window as WindowWithWebkitAudio).webkitAudioContext;
           if (AudioContextClass) {
             const audioCtx = new AudioContextClass();
             const oscillator = audioCtx.createOscillator();
@@ -93,7 +103,8 @@ function RestTimer() {
       if (typeof window !== "undefined") {
         try {
           const AudioContextClass =
-            window.AudioContext || (window as any).webkitAudioContext;
+            window.AudioContext ||
+            (window as WindowWithWebkitAudio).webkitAudioContext;
           if (AudioContextClass) {
             const audioCtx = new AudioContextClass();
             const oscillator = audioCtx.createOscillator();
@@ -112,7 +123,9 @@ function RestTimer() {
       }
     }
 
-    return () => clearInterval(interval);
+    return () => {
+      if (interval) clearInterval(interval);
+    };
   }, [isActive, time]);
 
   const toggle = () => setIsActive(!isActive);
@@ -235,10 +248,10 @@ export default function NewSessionPage() {
       } else {
         throw new Error(data.error || "Gợi ý thất bại");
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({
         title: "Lỗi AI",
-        description: e.message,
+        description: e instanceof Error ? e.message : "Gợi ý thất bại",
         variant: "destructive",
       });
     } finally {
@@ -290,17 +303,17 @@ export default function NewSessionPage() {
     return { volume, completedSets, totalSets };
   }, [exercises]);
 
-  const updateExercise = (
+  const updateExercise = <K extends keyof ExerciseInput>(
     index: number,
-    field: keyof ExerciseInput,
-    value: any,
+    field: K,
+    value: ExerciseInput[K],
   ) => {
     setExercises((prev) =>
       prev.map((ex, i) => {
         if (i !== index) return ex;
 
         if (field === "sets") {
-          const newSets = parseInt(value) || 1;
+          const newSets = parseInt(String(value), 10) || 1;
           const currentDetails = ex.sets_detail || [];
           const newDetails = Array.from({ length: newSets }, (_, sIdx) => {
             return (
@@ -320,11 +333,11 @@ export default function NewSessionPage() {
     );
   };
 
-  const updateSetDetail = (
+  const updateSetDetail = <K extends keyof SetDetail>(
     exIndex: number,
     setIndex: number,
-    field: keyof SetDetail,
-    value: any,
+    field: K,
+    value: SetDetail[K],
   ) => {
     setExercises((prev) =>
       prev.map((ex, i) => {
@@ -460,7 +473,7 @@ export default function NewSessionPage() {
       toast({ title: "Log buổi tập thành công! 💪" });
       router.push("/dashboard/sessions");
       router.refresh();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.warn(
         "⚠️ Không thể kết nối Supabase, chuyển sang chế độ lưu ngoại tuyến...",
         error,

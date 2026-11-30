@@ -16,11 +16,12 @@ import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import type { WorkoutSession } from "@/lib/types";
 
 export default function SessionListClient({
   initialSessions,
 }: {
-  initialSessions: any[];
+  initialSessions: WorkoutSession[];
 }) {
   const [sessions, setSessions] = useState(initialSessions);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());

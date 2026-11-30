@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Sparkles, Loader2, Brain, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import type { Profile, SessionExercise, WorkoutSession } from "@/lib/types";
 
 interface Message {
   role: "user" | "assistant";
@@ -18,8 +19,8 @@ export default function AICoachPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [profile, setProfile] = useState<any>(null);
-  const [sessions, setSessions] = useState<any[]>([]);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [sessions, setSessions] = useState<WorkoutSession[]>([]);
   const [nutrition, setNutrition] = useState({ calories: 0 });
   const [offlineCount, setOfflineCount] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -51,42 +52,54 @@ export default function AICoachPage() {
 
     fetchData();
 
-    if (typeof window !== "undefined") {
-      const todayStr = format(new Date(), "yyyy-MM-dd");
-      const savedNut = localStorage.getItem(`nutrition_${todayStr}`);
-      if (savedNut) {
-        setNutrition(JSON.parse(savedNut));
-      }
+    queueMicrotask(() => {
+      if (typeof window !== "undefined") {
+        const todayStr = format(new Date(), "yyyy-MM-dd");
+        const savedNut = localStorage.getItem(`nutrition_${todayStr}`);
+        if (savedNut) {
+          try {
+            setNutrition(JSON.parse(savedNut));
+          } catch {
+            // Ignore corrupted local cache
+          }
+        }
 
-      const pending = JSON.parse(
-        localStorage.getItem("pending_sessions") || "[]",
-      );
-      setOfflineCount(pending.length);
-
-      // Load chat history
-      const savedMessages = localStorage.getItem("fittrack_chat_history");
-      if (savedMessages) {
         try {
-          const parsed = JSON.parse(savedMessages);
-          const hydrated = parsed.map((m: any) => ({
-            ...m,
-            timestamp: new Date(m.timestamp),
-          }));
-          setMessages(hydrated);
-          return; // Skip initial welcome message if history exists
-        } catch (e) {
-          console.error("Failed to load chat history", e);
+          const pending = JSON.parse(
+            localStorage.getItem("pending_sessions") || "[]",
+          );
+          setOfflineCount(Array.isArray(pending) ? pending.length : 0);
+        } catch {
+          setOfflineCount(0);
+        }
+
+        // Load chat history
+        const savedMessages = localStorage.getItem("fittrack_chat_history");
+        if (savedMessages) {
+          try {
+            const parsed = JSON.parse(savedMessages) as Array<
+              Omit<Message, "timestamp"> & { timestamp: string }
+            >;
+            const hydrated: Message[] = parsed.map((m) => ({
+              ...m,
+              timestamp: new Date(m.timestamp),
+            }));
+            setMessages(hydrated);
+            return;
+          } catch (e) {
+            console.error("Failed to load chat history", e);
+          }
         }
       }
-    }
 
-    setMessages([
-      {
-        role: "assistant",
-        content: `Chào bạn! Hôm nay FitTrack ghi nhận ${sessions.length || 5} buổi tập liên tiếp. Bạn muốn tối ưu phần nào? Hỏi nhanh về bài tập, tempo, macro và lịch phục hồi.`,
-        timestamp: new Date(),
-      },
-    ]);
+      setMessages([
+        {
+          role: "assistant",
+          content: `Chào bạn! Hôm nay FitTrack ghi nhận ${sessions.length || 5} buổi tập liên tiếp. Bạn muốn tối ưu phần nào? Hỏi nhanh về bài tập, tempo, macro và lịch phục hồi.`,
+          timestamp: new Date(),
+        },
+      ]);
+    });
   }, []);
 
   // Save chat history to localStorage
@@ -111,7 +124,7 @@ export default function AICoachPage() {
 
     const totalVolume = sessions.reduce((acc, s) => {
       const sVol =
-        s.session_exercises?.reduce((sa: number, ex: any) => {
+        s.session_exercises?.reduce((sa: number, ex: SessionExercise) => {
           return sa + (ex.sets || 0) * (ex.reps || 0) * (ex.weight_kg || 0);
         }, 0) || 0;
       return acc + sVol;
@@ -246,7 +259,7 @@ export default function AICoachPage() {
           timestamp: new Date(),
         },
       ]);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
       const localResponse = getLocalResponse(textToSend);
       setMessages((prev) => [

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Profile } from "@/lib/types";
+import { Profile, SessionExercise } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -112,10 +112,10 @@ export default function ProfileClient({
 
       toast({ title: "Đã cập nhật ảnh đại diện! 📸" });
       router.refresh();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Lỗi upload ảnh",
-        description: error.message,
+        description: error instanceof Error ? error.message : "Có lỗi xảy ra",
         variant: "destructive",
       });
     } finally {
@@ -175,7 +175,7 @@ export default function ProfileClient({
 
       const totalVol = userSessions.reduce((acc, s) => {
         const sVol =
-          s.session_exercises?.reduce((sa: number, ex: any) => {
+          s.session_exercises?.reduce((sa: number, ex: SessionExercise) => {
             const { setsDetail } = parseExerciseNotes(ex.notes);
             if (setsDetail) {
               return (
@@ -211,7 +211,7 @@ export default function ProfileClient({
       let sessionsHTML = "";
       userSessions.forEach((s, idx) => {
         let exercisesHTML = "";
-        s.session_exercises?.forEach((ex: any, eIdx: number) => {
+        s.session_exercises?.forEach((ex: SessionExercise, eIdx: number) => {
           const { setsDetail } = parseExerciseNotes(ex.notes);
           let setsHTML = "";
           if (setsDetail) {
@@ -291,10 +291,10 @@ export default function ProfileClient({
       `);
 
       printWindow.document.close();
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({
         title: "Lỗi xuất báo cáo",
-        description: e.message,
+        description: e instanceof Error ? e.message : "Có lỗi xảy ra",
         variant: "destructive",
       });
     } finally {

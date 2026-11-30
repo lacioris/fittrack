@@ -30,6 +30,13 @@ export interface WorkoutSession {
   session_exercises?: SessionExercise[];
 }
 
+export interface ExerciseSetDetail {
+  reps?: number | string | null;
+  weight_kg?: number | string | null;
+  rpe?: number | string | null;
+  completed?: boolean;
+}
+
 export interface SessionExercise {
   id: string;
   session_id: string;
@@ -38,7 +45,7 @@ export interface SessionExercise {
   reps: number | null;
   weight_kg: number | null;
   duration_minutes: number | null;
-  notes: string | Record<string, any> | null;
+  notes: string | Record<string, unknown> | null;
 }
 
 export interface ProgressPhoto {

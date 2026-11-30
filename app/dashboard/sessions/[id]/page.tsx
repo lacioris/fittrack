@@ -8,6 +8,7 @@ import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 import SessionShareButton from "@/components/session-share-button";
 import { parseExerciseNotes } from "@/lib/exercise-notes";
+import type { ExerciseSetDetail, SessionExercise } from "@/lib/types";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -33,10 +34,10 @@ export default async function SessionDetailsPage({ params }: PageProps) {
 
   // Tính toán tổng volume của buổi tập
   const totalVolume =
-    session.session_exercises?.reduce((acc: number, curr: any) => {
+    session.session_exercises?.reduce((acc: number, curr: SessionExercise) => {
       const { setsDetail } = parseExerciseNotes(curr.notes);
       if (setsDetail && setsDetail.length > 0) {
-        const setsVol = setsDetail.reduce((sa: number, s: any) => {
+        const setsVol = setsDetail.reduce((sa: number, s: ExerciseSetDetail) => {
           const r = Number(s.reps) || 0;
           const w = Number(s.weight_kg) || 0;
           return sa + r * w;
@@ -125,7 +126,7 @@ export default async function SessionDetailsPage({ params }: PageProps) {
 
         {session.session_exercises && session.session_exercises.length > 0 ? (
           <div className="space-y-3">
-            {session.session_exercises.map((ex: any, idx: number) => {
+            {session.session_exercises.map((ex: SessionExercise, idx: number) => {
               const { setsDetail, userNotes } = parseExerciseNotes(ex.notes);
               return (
                 <Card
@@ -185,7 +186,7 @@ export default async function SessionDetailsPage({ params }: PageProps) {
                           Thông số các hiệp:
                         </span>
                         <div className="flex flex-wrap gap-2">
-                          {setsDetail.map((set: any, sIdx: number) => (
+                          {setsDetail.map((set: ExerciseSetDetail, sIdx: number) => (
                             <span
                               key={sIdx}
                               className={`bg-slate-950/40 border text-xs px-2.5 py-1.5 rounded-lg font-mono flex items-center gap-1.5 ${

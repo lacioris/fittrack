@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import type { Profile } from "@/lib/types";
 
 interface Meal {
   id: string;
@@ -53,7 +54,7 @@ const emptyIntake = (): DailyIntake => ({
 });
 
 export default function NutritionTrackerPage() {
-  const [profile, setProfile] = useState<any>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [todayDate, setTodayDate] = useState(format(new Date(), "yyyy-MM-dd"));
   const [intake, setIntake] = useState<DailyIntake>(emptyIntake());
   const [goal, setGoal] = useState<"cut" | "maintain" | "bulk">("maintain");
@@ -87,14 +88,20 @@ export default function NutritionTrackerPage() {
     fetchProfile();
 
     // Load today's intake from localStorage
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem(`nutrition_${todayDate}`);
-      if (saved) {
-        setIntake(JSON.parse(saved));
-      } else {
+    queueMicrotask(() => {
+      if (typeof window !== "undefined") {
+        const saved = localStorage.getItem(`nutrition_${todayDate}`);
+        if (saved) {
+          try {
+            setIntake(JSON.parse(saved));
+            return;
+          } catch {
+            // Ignore corrupted local cache
+          }
+        }
         setIntake(emptyIntake());
       }
-    }
+    });
   }, [todayDate]);
 
   const saveIntake = (newIntake: DailyIntake) => {

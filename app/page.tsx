@@ -43,14 +43,16 @@ export default function HomePage() {
   const [timerRunning, setTimerRunning] = useState(false);
 
   useEffect(() => {
-    let timerId: any = null;
-    if (timerRunning && remaining > 0) {
-      timerId = setInterval(() => {
-        setRemaining((prev) => prev - 1);
-      }, 1000);
-    } else if (remaining === 0) {
-      setTimerRunning(false);
-    }
+    if (!timerRunning || remaining <= 0) return;
+    const timerId = setInterval(() => {
+      setRemaining((prev) => {
+        if (prev <= 1) {
+          setTimerRunning(false);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
     return () => clearInterval(timerId);
   }, [timerRunning, remaining]);
 

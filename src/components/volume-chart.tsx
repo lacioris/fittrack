@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import {
   LineChart,
   Line,
@@ -13,6 +13,7 @@ import {
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 import { parseExerciseNotes } from "@/lib/exercise-notes";
+import type { ExerciseSetDetail } from "@/lib/types";
 
 interface Exercise {
   id: string;
@@ -20,7 +21,7 @@ interface Exercise {
   sets: number;
   reps: number | null;
   weight_kg: number | null;
-  notes: string | Record<string, any> | null;
+  notes: string | Record<string, unknown> | null;
 }
 
 interface Session {
@@ -38,18 +39,11 @@ export default function VolumeProgressChart({
   const [selectedExercise, setSelectedExercise] = useState<string>("ALL");
   const [metric, setMetric] = useState<"VOLUME" | "1RM">("VOLUME");
 
-  // Auto fallback to VOLUME metric if "ALL" exercises is chosen
-  useEffect(() => {
-    if (selectedExercise === "ALL") {
-      setMetric("VOLUME");
-    }
-  }, [selectedExercise]);
-
   // Parse exercise notes to get correct volume
   const getExerciseVolume = (ex: Exercise) => {
     const { setsDetail } = parseExerciseNotes(ex.notes);
     if (setsDetail) {
-      return setsDetail.reduce((sum: number, s: any) => {
+      return setsDetail.reduce((sum: number, s: ExerciseSetDetail) => {
         return sum + (Number(s.reps) || 0) * (Number(s.weight_kg) || 0);
       }, 0);
     }
@@ -61,7 +55,7 @@ export default function VolumeProgressChart({
     let max1RM = 0;
     const { setsDetail } = parseExerciseNotes(ex.notes);
     if (setsDetail) {
-      setsDetail.forEach((s: any) => {
+      setsDetail.forEach((s: ExerciseSetDetail) => {
         const w = Number(s.weight_kg) || 0;
         const r = Number(s.reps) || 0;
         if (w > 0 && r > 0) {
@@ -158,7 +152,11 @@ export default function VolumeProgressChart({
         </span>
         <select
           value={selectedExercise}
-          onChange={(e) => setSelectedExercise(e.target.value)}
+          onChange={(e) => {
+            const val = e.target.value;
+            setSelectedExercise(val);
+            if (val === "ALL") setMetric("VOLUME");
+          }}
           className="bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2 w-full sm:w-64 focus:ring-orange-500"
         >
           <option value="ALL">📈 Tất cả bài tập (Tổng thể)</option>

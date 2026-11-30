@@ -1,5 +1,7 @@
+import type { ExerciseSetDetail } from "@/lib/types";
+
 export interface ExerciseNotesPayload {
-  setsDetail?: any[];
+  setsDetail?: ExerciseSetDetail[];
   userNotes?: string | null;
 }
 
@@ -18,7 +20,7 @@ export function parseExerciseNotes(notes: unknown) {
           userNotes: payload.userNotes ?? null,
         };
       }
-    } catch (err) {}
+    } catch {}
 
     return { setsDetail: null, userNotes: notes };
   }
@@ -34,7 +36,10 @@ export function parseExerciseNotes(notes: unknown) {
   return { setsDetail: null, userNotes: null };
 }
 
-export function buildExerciseNotes(setsDetail: any[], userNotes: string) {
+export function buildExerciseNotes(
+  setsDetail: ExerciseSetDetail[],
+  userNotes: string,
+) {
   return {
     setsDetail,
     userNotes: userNotes.trim() || null,

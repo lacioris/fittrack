@@ -120,8 +120,8 @@ export default function UploadProgressPage() {
       toast({ title: 'Upload ảnh thành công! 📸', description: 'Đã tối ưu hóa và nén dung lượng ảnh.' })
       router.push('/dashboard/progress')
       router.refresh()
-    } catch (error: any) {
-      toast({ title: 'Lỗi', description: error.message || 'Có lỗi xảy ra', variant: 'destructive' })
+    } catch (error: unknown) {
+      toast({ title: 'Lỗi', description: error instanceof Error ? error.message : 'Có lỗi xảy ra', variant: 'destructive' })
     } finally {
       setLoading(false)
     }

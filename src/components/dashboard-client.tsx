@@ -26,6 +26,7 @@ import VolumeProgressChart from "@/components/volume-chart";
 import SeedDataButton from "@/components/seed-data-button";
 import { format, subDays } from "date-fns";
 import { parseExerciseNotes } from "@/lib/exercise-notes";
+import type { ExerciseSetDetail, Profile } from "@/lib/types";
 
 interface Exercise {
   id: string;
@@ -33,7 +34,7 @@ interface Exercise {
   sets: number;
   reps: number | null;
   weight_kg: number | null;
-  notes: string | Record<string, any> | null;
+  notes: string | Record<string, unknown> | null;
 }
 
 interface Session {
@@ -48,7 +49,7 @@ interface DashboardClientProps {
   planCount: number;
   sessionCount: number;
   photoCount: number;
-  profile: any;
+  profile: Profile | null;
 }
 
 export default function DashboardClient({
@@ -68,13 +69,19 @@ export default function DashboardClient({
 
   // Load today's nutrition intake from localStorage
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const todayStr = format(new Date(), "yyyy-MM-dd");
-      const saved = localStorage.getItem(`nutrition_${todayStr}`);
-      if (saved) {
-        setNutrition(JSON.parse(saved));
+    queueMicrotask(() => {
+      if (typeof window !== "undefined") {
+        const todayStr = format(new Date(), "yyyy-MM-dd");
+        const saved = localStorage.getItem(`nutrition_${todayStr}`);
+        if (saved) {
+          try {
+            setNutrition(JSON.parse(saved));
+          } catch {
+            // Ignore corrupted local cache
+          }
+        }
       }
-    }
+    });
   }, []);
 
   // Parse exercise volume helper
@@ -85,7 +92,7 @@ export default function DashboardClient({
         if (setsDetail) {
           return (
             sum +
-            setsDetail.reduce((sSum: number, s: any) => {
+            setsDetail.reduce((sSum: number, s: ExerciseSetDetail) => {
               return sSum + (Number(s.reps) || 0) * (Number(s.weight_kg) || 0);
             }, 0)
           );

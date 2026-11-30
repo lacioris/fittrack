@@ -1,18 +1,20 @@
 /**
- * supabase/test-rls.js
+ * supabase/test-rls.mjs
  *
  * Usage:
  * 1. Install deps: npm install dotenv @supabase/supabase-js
  * 2. Create .env.local with NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
- * 3. Run: node supabase/test-rls.js
+ * 3. Run: node supabase/test-rls.mjs
  *
  * The script creates two temporary users, exercises the core tables with
  * authenticated clients, and prints whether each RLS rule blocks or allows
  * the action as expected.
  */
 
-require("dotenv").config({ path: "./.env.local" });
-const { createClient } = require("@supabase/supabase-js");
+import dotenv from "dotenv";
+import { createClient } from "@supabase/supabase-js";
+
+dotenv.config({ path: "./.env.local" });
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
