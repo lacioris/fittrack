@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "rootDir": ".",
+    "outDir": ".test-dist",
+    "noEmit": false
+  },
+  "include": [
+    "src/lib/middleware-policy.ts",
+    "src/lib/ai-rate-limit.ts",
+    "src/lib/ai-guard.ts",
+    "tests/**/*.test.ts"
+  ]
+}
